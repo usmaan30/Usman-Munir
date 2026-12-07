@@ -1,0 +1,585 @@
+{% comment %} Jost font from the Figma design {% endcomment %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link
+  rel="preconnect"
+  href="https://fonts.gstatic.com"
+  crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap" rel="stylesheet">
+
+{% comment %} Arrow icon used by both buttons. Its colour is set in the CSS below. {% endcomment %}
+{% capture arrow_icon %}
+  <svg width="27" height="12" viewBox="0 0 27 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M1 5.25C0.585786 5.25 0.25 5.58579 0.25 6C0.25 6.41421 0.585786 6.75 1 6.75L1 5.25ZM26.5303 6.53033C26.8232 6.23743 26.8232 5.76256 26.5303 5.46967L21.7574 0.696697C21.4645 0.403804 20.9896 0.403804 20.6967 0.696697C20.4038 0.989591 20.4038 1.46446 20.6967 1.75736L24.9393 6L20.6967 10.2426C20.4038 10.5355 20.4038 11.0104 20.6967 11.3033C20.9896 11.5962 21.4645 11.5962 21.7574 11.3033L26.5303 6.53033ZM1 6.75L26 6.75L26 5.25L1 5.25L1 6.75Z" />
+  </svg>
+{% endcapture %}
+
+<section class="banner">
+  {% comment %} Part 1: nav bar over the background image {% endcomment %}
+  <div class="banner__top">
+    <div class="banner__nav">
+      {% comment %} Bar: menu button + logo. On mobile it is the 65px header {% endcomment %}
+      <div class="banner__bar">
+        {% comment %} Mobile only. SVGs are inline to save requests to the assets folder. {% endcomment %}
+        <button
+          class="banner__menu-button"
+          type="button"
+          aria-label="Toggle menu"
+          aria-expanded="false">
+          <svg
+            class="banner__icon-menu"
+            width="20"
+            height="16"
+            viewBox="0 0 20 12"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path
+              d="M1 6H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 1H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 11H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          <svg
+            class="banner__icon-close"
+            width="20"
+            height="16"
+            viewBox="0 0 15 15"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path
+              d="M1 13.9994L13.7279 1.2715"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 1L13.7279 13.7279"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
+
+        <a href="{{ routes.root_url }}" class="banner__logo">
+          <img
+            src="{{ 'tisso-vision-logo.svg' | asset_url }}"
+            alt="{{ section.settings.logo_alt }}"
+            width="151"
+            height="19">
+        </a>
+      </div>
+
+      {% comment %} Menu: tagline + button. On mobile this is the panel that opens under the bar {% endcomment %}
+      <div class="banner__menu">
+        <p class="banner__tagline">{{ section.settings.tagline }}</p>
+        <p class="banner__tagline-mobile">{{ section.settings.tagline_mobile }}</p>
+
+        <button class="banner__nav-button" type="button">
+          {{ section.settings.nav_button_label }}
+          {{ arrow_icon }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {% comment %} Part 2: text and image {% endcomment %}
+  <div class="banner__content">
+    <div class="banner__text">
+      <h1 class="banner__title">{{ section.settings.title }}</h1>
+      <p class="banner__subtitle">{{ section.settings.subtitle }}</p>
+      <p class="banner__description">{{ section.settings.description }}</p>
+
+      <button class="banner__button" type="button">
+        {{ section.settings.button_label }}
+        {{ arrow_icon }}
+      </button>
+    </div>
+    <div class="banner__image-wrapper">
+      <div class="banner__image"></div>
+    </div>
+  </div>
+
+  {% comment %} Part 3: footnote {% endcomment %}
+  <p class="banner__footnote">{{ section.settings.footnote }}</p>
+  {% comment %} Shorter footnote for mobile {% endcomment %}
+  <p class="banner__footnote-mobile">{{ section.settings.footnote_mobile }}</p>
+</section>
+
+<style>
+  .banner,
+  .banner * {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  /* Colour is set here only, so children (including the arrow icons) inherit it */
+  .banner {
+    width: 100%;
+    min-height: 100vh;
+    margin-bottom: 60px;
+    color: black;
+    font-family: 'Jost'
+    , sans-serif;
+  }
+
+  /* ---------- Part 1: nav bar over the background image ---------- */
+
+  .banner__top {
+    width: 100%;
+    height: 60vh;
+    background-image: url('{{ 'background-image.jpg' | asset_url }}');
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
+  .banner__nav {
+    /* Uncomment if the nav should always stay fixed on top */
+    /* position: fixed; */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 64px;
+    padding: 0 50px;
+    /* side spacing from Figma */
+    background-color: rgb(240, 240, 240);
+  }
+
+  .banner__logo {
+    display: block;
+    width: 151px;
+    height: 19px;
+  }
+
+  .banner__logo img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* On desktop the wrappers are invisible: logo, tagline and button stay in one row */
+  .banner__bar,
+  .banner__menu {
+    display: contents;
+  }
+
+  .banner__tagline,
+  .banner__tagline-mobile {
+    /* Side spacing only: vertical margin would push the text off-centre in the bar */
+    margin: 0 30px;
+    text-align: center;
+    font-size: 16px;
+  }
+
+  .banner__tagline-mobile {
+    display: none;
+  }
+
+  .banner__menu-button {
+    display: none;
+    position: absolute;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .banner__icon-close {
+    display: none;
+  }
+
+  /* ---------- Buttons (shared by nav button and main button) ---------- */
+
+  .banner__nav-button,
+  .banner__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 10px 28px;
+    border: none;
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+    background-size: 200% 100%;
+    background-position: right bottom;
+    transition: background-position 0.5s ease-in-out
+    , color 0.5s ease-in-out;
+  }
+
+  .banner__nav-button:hover,
+  .banner__button:hover {
+    background-position: left bottom;
+  }
+
+  .banner__nav-button svg,
+  .banner__button svg {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .banner__nav-button path,
+  .banner__button path {
+    transition: fill 0.5s ease-in-out;
+  }
+
+  .banner__nav-button path {
+    fill: black;
+  }
+
+  .banner__nav-button:hover path {
+    fill: white;
+  }
+
+  .banner__button path {
+    fill: white;
+  }
+
+  .banner__button:hover path {
+    fill: black;
+  }
+
+  .banner__nav-button {
+    color: black;
+    background-image: linear-gradient(to left, yellow 50%, black 50%);
+  }
+
+  .banner__nav-button:hover {
+    color: white;
+  }
+
+  .banner__button {
+    margin: 10px 0;
+    color: white;
+    background-image: linear-gradient(to left, black 50%, yellow 50%);
+  }
+
+  .banner__button:hover {
+    color: black;
+  }
+
+  /* ---------- Part 2: text and image ---------- */
+
+  .banner__content {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40vh;
+  }
+
+  .banner__text {
+    width: 35%;
+    margin-left: 54px;
+    padding: 10px;
+  }
+
+  .banner__title {
+    font-size: 70px;
+    font-weight: 500;
+  }
+
+  .banner__subtitle {
+    margin-top: 40px;
+    font-size: 20px;
+  }
+
+  .banner__description {
+    margin-bottom: 40px;
+    font-size: 20px;
+  }
+
+  .banner__image-wrapper {
+    width: 65%;
+    display: flex;
+  }
+
+  .banner__image {
+    width: 100%;
+    min-height: 300px;
+    background-image: url('{{ 'background-image.jpg' | asset_url }}');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  /* ---------- Part 3: footnote ---------- */
+
+  .banner__footnote,
+  .banner__footnote-mobile {
+    justify-content: center;
+    padding: 2px;
+    background-color: rgb(240, 240, 240);
+  }
+
+  .banner__footnote {
+    display: flex;
+    font-size: 16px;
+  }
+
+  .banner__footnote-mobile {
+    display: none;
+    font-size: 14px;
+  }
+
+  /* ---------- Mobile ---------- */
+
+  @media (max-width: 768px) {
+    .banner {
+      height: auto;
+      min-height: auto;
+      margin-bottom: 0;
+    }
+
+    .banner__top {
+      height: auto;
+      background-image: none;
+    }
+
+    /* The nav stacks two parts: the 65px bar and, when open, the menu panel */
+    .banner__nav {
+      display: block;
+      height: auto;
+      padding: 0;
+      background: none;
+    }
+
+    /* Bar: hamburger / X on the left, logo in the middle */
+    .banner__bar {
+      position: relative;
+      /* Above the panel, so its shadow is visible */
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 65px;
+      background: #f7f7f7;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .banner__menu-button {
+      display: block;
+      top: 50%;
+      left: 16px;
+      transform: translateY(-50%);
+    }
+
+    /* Panel: hidden until the menu is opened */
+    .banner__menu {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 25px 65px;
+      background: #f2f2f2;
+    }
+
+    .banner.is-open .banner__menu {
+      display: flex;
+    }
+
+    /* The long desktop tagline is replaced by the mobile one */
+    .banner__tagline {
+      display: none;
+    }
+
+    .banner__tagline-mobile {
+      display: block;
+      margin: 0;
+    }
+
+    .banner__menu .banner__nav-button {
+      width: 244px;
+      height: 44px;
+      padding: 0;
+    }
+
+    .banner.is-open .banner__icon-menu {
+      display: none;
+    }
+
+    .banner.is-open .banner__icon-close {
+      display: block;
+      width: 13px;
+      height: 13px;
+    }
+
+    /* Text moves up into the space left by the removed background image */
+    .banner__content {
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+      text-align: center;
+    }
+
+    .banner__text {
+      width: 100%;
+      margin: 0;
+      padding: 10px 20px;
+    }
+
+    .banner__title {
+      font-size: 30px;
+    }
+
+    .banner__subtitle {
+      font-size: 20px;
+    }
+
+    .banner__description {
+      display: none;
+    }
+
+    .banner__image-wrapper {
+      position: relative;
+      width: 100%;
+      min-height: 200px;
+    }
+
+    .banner__image {
+      width: 100%;
+      min-height: 300px;
+      background-size: cover;
+      background-position: center;
+    }
+
+    /* Button sits on top of the image */
+    .banner__button {
+      position: absolute;
+      top: 400px;
+      /* adjust as needed */
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 1;
+      max-width: 80%;
+      padding: 10px 20px;
+      color: white;
+      text-align: center;
+      background-color: rgba(0, 0, 0, 0.7);
+    }
+
+    .banner__footnote {
+      display: none;
+    }
+
+    .banner__footnote-mobile {
+      display: flex;
+    }
+  }
+
+  /* ---------- Very large screens ---------- */
+
+  @media (min-width: 3200px) {
+    .banner__nav {
+      padding: 0 100px;
+    }
+
+    .banner__tagline {
+      font-size: larger;
+    }
+
+    .banner__text {
+      margin-left: 100px;
+    }
+
+    .banner__title {
+      font-size: 60px;
+    }
+
+    .banner__subtitle,
+    .banner__description {
+      font-size: larger;
+    }
+  }
+</style>
+
+{% schema %}
+  {
+    "name": "Banner",
+    "settings": [
+      {
+        "type": "text",
+        "id": "logo_alt",
+        "label": "Logo alt text",
+        "default": "TISSO VISION"
+      },
+      {
+        "type": "text",
+        "id": "tagline",
+        "label": "Nav tagline",
+        "default": "Find the ideal gift for your loved ones"
+      },
+      {
+        "type": "text",
+        "id": "tagline_mobile",
+        "label": "Nav tagline (mobile)",
+        "default": "Get started with your \"Mi Solo\" kit "
+      },
+      {
+        "type": "text",
+        "id": "nav_button_label",
+        "label": "Nav button label",
+        "default": "CHOOSE GIFT"
+      }, {
+        "type": "text",
+        "id": "title",
+        "label": "Title",
+        "default": "The Gift Guide"
+      }, {
+        "type": "text",
+        "id": "subtitle",
+        "label": "Subtitle",
+        "default": "Discover Joy: Your Ultimate Holiday Gift Destination."
+      }, {
+        "type": "text",
+        "id": "description",
+        "label": "Description",
+        "default": "Explore our curated selection and find the perfect gifts to delight your loved ones this holiday season."
+      }, {
+        "type": "text",
+        "id": "button_label",
+        "label": "Button label",
+        "default": "SHOP NOW"
+      }, {
+        "type": "text",
+        "id": "footnote",
+        "label": "Footnote",
+        "default": "SUSTAINABLE, ETHICALLY MADE CLOTHES IN SIZES XXS TO 6XL"
+      }, {
+        "type": "text",
+        "id": "footnote_mobile",
+        "label": "Footnote (mobile)",
+        "default": "SUSTAINABLE ETHICALLY MADE ACTIVEWEAR"
+      }
+    ]
+  }
+{% endschema %}
+
+<script>
+  // Mobile menu: toggles the "is-open" class. CSS handles what shows or hides.
+  document.querySelectorAll('.banner').forEach(function (banner) {
+    var menuButton = banner.querySelector('.banner__menu-button');
+  
+    menuButton.addEventListener('click', function () {
+      var isOpen = banner.classList.toggle('is-open');
+      menuButton.setAttribute('aria-expanded', String(isOpen));
+    });
+  });
+</script>
