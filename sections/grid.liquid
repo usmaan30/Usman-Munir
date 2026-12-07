@@ -1,95 +1,124 @@
-<section class="image-grid-section">
+{% comment %}
+  Grid section: up to 6 product tiles. Each tile is a block, so the product is chosen in the customizer.
+  Clicking the "+" icon opens one shared popup that is filled from that product's data.
+  Everything in the popup (name, price, description, options, variants) comes from the product,
+  and "Add to cart" posts to /cart/add.js.
 
-  <h2 class="image-grid-section-heading">Tisso vision in the wild</h2>
+  Bonus rule: a Black + Medium variant also adds the "Soft Winter Jacket".
+  The jacket is taken from the "Bonus product" setting, or from the handle "dark-winter-jacket" when that is empty.
+{% endcomment %}
+
+{%- liquid
+  assign bonus_product = section.settings.bonus_product | default: all_products['dark-winter-jacket']
+  assign bonus_variant = bonus_product.first_available_variant
+-%}
+
+<section
+  class="image-grid-section"
+  data-product-grid
+  data-cart-add-url="{{ routes.cart_add_url }}.js"
+  data-cart-url="{{ routes.cart_url }}">
+
+  <h2 class="image-grid-section-heading">{{ section.settings.heading }}</h2>
   <div class="image-grid">
 
-    {% comment %} Variable for storing imaages and loop for loop through each of them {% endcomment %}
-    {% assign images = "image822.jpg,image823.jpg,image824.jpg,image825.jpg,image826.jpg,image827.jpg" | split: ',' %}
-    {% for image in images %}
-      <div class="grid-item">
-        <img
-          src="{{ image | asset_url }}"
-          alt="Grid Image {{ forloop.index }}"
-          width="300"
-          height="300">
-        {% comment %} Adding small quick view icon containg link to pop-up {% endcomment %}
-        <!-- Quick View Icon -->
-        <div class="quick-view-icon">
+    {% comment %} One tile per block. Blocks without a product are skipped {% endcomment %}
+    {%- for block in section.blocks -%}
+      {%- assign product = block.settings.product -%}
+      {%- if product == blank -%}
+        {%- continue -%}
+      {%- endif -%}
+      {%- assign image_alt = product.featured_image.alt | default: product.title -%}
+
+        <div class="grid-item" {{ block.shopify_attributes }}>
+        {{
+          product.featured_image | image_url: width: 900 | image_tag: widths: '300, 450, 600, 900', sizes: '(min-width: 769px) 33vw, 50vw', alt: image_alt, loading: 'lazy'
+        }}
+
+        {% comment %} Small quick view icon that opens the popup for this product {% endcomment %}
+        <button
+          type="button"
+          class="quick-view-icon"
+          aria-label="Quick view: {{ product.title | escape }}">
           <svg
             width="30"
             height="30"
             viewBox="0 0 30 30"
             fill="none"
-            xmlns="http://www.w3.org/2000/svg">
-            <g filter="url(#filter0_d_3_2760)">
-              <circle
-                cx="15"
-                cy="12"
-                r="11"
-                fill="#F8F8F8"
-                fill-opacity="0.9" />
-              <path
-                d="M15.3457 8.04175V16.5033"
-                stroke="black"
-                stroke-width="1.5"
-                stroke-linecap="square"
-                stroke-linejoin="round" />
-              <path
-                d="M11.1152 12.2725H19.5768"
-                stroke="black"
-                stroke-width="1.5"
-                stroke-linecap="square"
-                stroke-linejoin="round" />
-            </g>
-            <defs>
-              <filter
-                id="filter0_d_3_2760"
-                x="0"
-                y="0"
-                width="30"
-                height="30"
-                filterUnits="userSpaceOnUse"
-                color-interpolation-filters="sRGB">
-                <feFlood flood-opacity="0" result="BackgroundImageFix" />
-                <feColorMatrix
-                  in="SourceAlpha"
-                  type="matrix"
-                  values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-                  result="hardAlpha" />
-                <feOffset dy="3" />
-                <feGaussianBlur stdDeviation="2" />
-                <feComposite in2="hardAlpha" operator="out" />
-                <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0" />
-                <feBlend
-                  mode="normal"
-                  in2="BackgroundImageFix"
-                  result="effect1_dropShadow_3_2760" />
-                <feBlend
-                  mode="normal"
-                  in="SourceGraphic"
-                  in2="effect1_dropShadow_3_2760"
-                  result="shape" />
-              </filter>
-            </defs>
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <circle
+              cx="15"
+              cy="12"
+              r="11"
+              fill="#F8F8F8"
+              fill-opacity="0.9" />
+            <path
+              d="M15.3457 8.04175V16.5033"
+              stroke="black"
+              stroke-width="1.5"
+              stroke-linecap="square"
+              stroke-linejoin="round" />
+            <path
+              d="M11.1152 12.2725H19.5768"
+              stroke="black"
+              stroke-width="1.5"
+              stroke-linecap="square"
+              stroke-linejoin="round" />
           </svg>
-        </div>
+        </button>
+
+        {% comment %} Product data read by the popup script. Built here so the JS never has to ask the server {% endcomment %}
+        <script type="application/json" data-product-json>
+          {
+            "title": {{ product.title | json }},
+            "description": {{ product.description | strip_html | strip | truncate: 120 | json }},
+            "image": {{ product.featured_image | image_url: width: 600 | json }},
+            "price": {{ product.price | money | json }},
+            "options": [
+              {%- for option in product.options_with_values -%}
+                { "name": {{ option.name | json }}, "values": {{ option.values | json }} }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+            ],
+            "variants": [
+              {%- for variant in product.variants -%}
+                {
+                  "id": {{ variant.id }},
+                  "options": {{ variant.options | json }},
+                  "available": {{ variant.available }},
+                  "price": {{ variant.price | money | json }}
+                }{% unless forloop.last %},{% endunless %}
+              {%- endfor -%}
+            ]
+          }
+        </script>
       </div>
-    {% endfor %}
+    {%- endfor -%}
   </div>
 
 </section>
 
+{% comment %} Bonus product data (first variant that can be bought). Empty when the jacket is missing or sold out {% endcomment %}
+<script type="application/json" id="bonus-product-json">
+  {
+    "variantId": {{ bonus_variant.id | default: 'null' }},
+    "title": {{ bonus_product.title | json }}
+  }
+</script>
+
 <div id="product-popup" class="popup-overlay">
   <div class="popup-content">
-    <span class="close-popup">
+    <button
+      type="button"
+      class="close-popup"
+      aria-label="Close">
       <svg
         width="50"
         height="50"
         viewBox="0 0 30 30"
         fill="none"
-        xmlns="http://www.w3.org/2000/svg">
-
-
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true">
         <path
           d="M12.3536 9.28107L18.3368 15.2643"
           stroke="black"
@@ -102,108 +131,50 @@
           stroke-width="1.5"
           stroke-linecap="square"
           stroke-linejoin="round" />
-
-        <defs>
-          <filter
-            id="filter0_d_5_3065"
-            x="0"
-            y="0"
-            width="30"
-            height="30"
-            filterUnits="userSpaceOnUse"
-            color-interpolation-filters="sRGB">
-            <feFlood flood-opacity="0" result="BackgroundImageFix" />
-            <feColorMatrix
-              in="SourceAlpha"
-              type="matrix"
-              values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"
-              result="hardAlpha" />
-            <feOffset dy="3" />
-            <feGaussianBlur stdDeviation="2" />
-            <feComposite in2="hardAlpha" operator="out" />
-            <feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0" />
-            <feBlend
-              mode="normal"
-              in2="BackgroundImageFix"
-              result="effect1_dropShadow_5_3065" />
-            <feBlend
-              mode="normal"
-              in="SourceGraphic"
-              in2="effect1_dropShadow_5_3065"
-              result="shape" />
-          </filter>
-        </defs>
       </svg>
-    </span>
+    </button>
+
     <div class="popup-img-h3-p-p">
       <img
         id="popup-image"
         src=""
-        alt="Product Image"
-        height=""
-        width="">
+        alt="">
       <div class="popup-text-content">
         <h3 id="popup-name"></h3>
         <p id="popup-price" class="pop-up-price"></p>
         <p id="popup-description"></p>
       </div>
     </div>
-    {% comment %} Colour Slider {% endcomment %}
-    <div class="color-selector">
-      <label class="color-label">Color</label>
-      <div class="color-buttons">
-        <button
-          class="color-button"
-          id="redButton"
-          onclick="selectColor('red')"
-          style="border-left: 10px solid red">Red</button>
-        <button
-          class="color-button"
-          id="greyButton"
-          onclick="selectColor('grey')"
-          style="border-left: 10px solid grey">Grey</button>
-      </div>
-    </div>
 
+    {% comment %} Colour buttons and size dropdown are created here by the script, from the product options {% endcomment %}
+    <div id="popup-options"></div>
 
-    {% comment %} Size dropdown {% endcomment %}
-    <div class="size-selector">
-      <label for="size">Size</label>
-      <select id="size">
-        <option
-          value=""
-          disabled
-          selected>Choose your size</option>
-        <!-- Default placeholder -->
-        <option value="xs">XS</option>
-        <option value="s">S</option>
-        <option value="m">M</option>
-        <option value="l">L</option>
-        <option value="xl">XL</option>
-      </select>
-    </div>
-
-    {% comment %} Adding form for ADD TO CART button {% endcomment %}
+    {% comment %} Form works without JS too (plain /cart/add). The script replaces it with an AJAX request {% endcomment %}
     <form
       id="add-to-cart-form"
       method="post"
-      action="/cart/add">
+      action="{{ routes.cart_add_url }}">
       <input
         type="hidden"
         name="id"
         id="variant-id"
         value="">
-      <button type="submit" class="add-to-cart-btn">ADD TO CART
+      <button type="submit" class="add-to-cart-btn">
+        <span id="add-to-cart-label">ADD TO CART</span>
         <svg
           width="27"
           height="12"
           viewBox="0 0 27 12"
           fill="none"
-          xmlns="http://www.w3.org/2000/svg">
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true">
           <path d="M1 5.25C0.585786 5.25 0.25 5.58579 0.25 6C0.25 6.41421 0.585786 6.75 1 6.75L1 5.25ZM26.5303 6.53033C26.8232 6.23743 26.8232 5.76256 26.5303 5.46967L21.7574 0.696697C21.4645 0.403804 20.9896 0.403804 20.6967 0.696697C20.4038 0.989591 20.4038 1.46446 20.6967 1.75736L24.9393 6L20.6967 10.2426C20.4038 10.5355 20.4038 11.0104 20.6967 11.3033C20.9896 11.5962 21.4645 11.5962 21.7574 11.3033L26.5303 6.53033ZM1 6.75L26 6.75L26 5.25L1 5.25L1 6.75Z" fill="white" />
         </svg>
       </button>
     </form>
+
+    {% comment %} Shows "Added to cart" (with a cart link) or an error {% endcomment %}
+    <p class="popup-status" role="status"></p>
 
   </div>
 </div>
@@ -216,19 +187,24 @@
     color: black;
   }
 
+
+  /*
+   Sizes below come from the Figma desktop frame (1440px wide):
+   content 1337px wide with 51px on each side, tiles 433 x 444 with a 20px gap.
+*/
   .image-grid-section {
-    padding: 40px 20px 20px;
-    max-width: fit-content;
+    max-width: 1443px;
     margin: 0 auto;
+    padding: 90px 52px 20px;
   }
 
   .image-grid-section-heading {
-    margin-top: 20px;
-    margin-bottom: 10px;
-    padding: 10px;
-    /* Adds space between heading and grid */
+    margin: 0 0 30px;
+    padding: 0;
+    /* Space between heading and grid */
     text-align: left;
-    font-size: 30px;
+    font-size: 36px;
+    line-height: 1.2;
     font-weight: lighter;
   }
 
@@ -236,46 +212,84 @@
     display: grid;
     /* 3 column, 1 fraction space for each */
     grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
   }
 
+  /* Every tile has the same shape (433 x 444). The photo is cropped to fill it */
   .grid-item {
     /* For positioning the icon on the image */
     position: relative;
-    padding: 5px;
-    margin: 5px;
+    aspect-ratio: 433 / 444;
     display: flex;
-    justify-content: center;
     align-items: center;
   }
 
   .grid-item img {
+    display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
     object-fit: cover;
   }
 
   .quick-view-icon {
     position: absolute;
-    top: 70px;
-    right: 100px;
+    /* Position is set per tile below (from Figma) */
+    top: 0;
+    left: 0;
     cursor: pointer;
+    /* It is a <button> now, so the default button look is reset */
+    background: none;
+    border: 0;
     /* background-color: rgba(0, 0, 0, 0.6); */
     /* Dark background for contrast */
-    padding: 5px;
-    margin: 3px;
+    padding: 0;
+    margin: 0;
     display: flex;
 
 
     /*
 
-   justify-content: center; 
-   align-items: center; 
+   justify-content: center;
+   align-items: center;
 */
   }
 
   .quick-view-icon svg {
-    width: 26px;
-    height: 26px;
+    /* 30px box around the 22px circle from Figma (4px / 1px of empty space on the left / top) */
+    width: 30px;
+    height: 30px;
+    /* Same shadow as the Figma icon, done in CSS so the SVG needs no filter id */
+    filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.2));
+  }
+
+
+  /*
+   The "+" icon is in a different spot on every photo in Figma. Values are the icon's
+   position as % of the tile (minus the empty space inside the SVG, see above).
+*/
+  .grid-item:nth-child(1) .quick-view-icon {
+    left: calc(59.2% - 4px);
+    top: calc(53.6% - 1px);
+  }
+  .grid-item:nth-child(2) .quick-view-icon {
+    left: calc(82.1% - 4px);
+    top: calc(50% - 1px);
+  }
+  .grid-item:nth-child(3) .quick-view-icon {
+    left: calc(60.3% - 4px);
+    top: calc(18.5% - 1px);
+  }
+  .grid-item:nth-child(4) .quick-view-icon {
+    left: calc(69.6% - 4px);
+    top: calc(16% - 1px);
+  }
+  .grid-item:nth-child(5) .quick-view-icon {
+    left: calc(49.1% - 4px);
+    top: calc(23.4% - 1px);
+  }
+  .grid-item:nth-child(6) .quick-view-icon {
+    left: calc(73.8% - 4px);
+    top: calc(36.9% - 1px);
   }
 
 
@@ -289,15 +303,16 @@
     background: rgba(0, 0, 0, 0.3);
     justify-content: center;
     align-items: center;
+    z-index: 1000;
   }
 
   .popup-content {
 
     background: white;
-    padding: 40px 20px;
-    width: 90%;
-    /* Ensures popup doesn’t exceed this width */
-    max-width: 400px;
+    padding: 36px 20px 25px;
+    width: 100%;
+    /* Ensures popup doesn’t exceed this width (Figma: 311px) */
+    max-width: 311px;
     /* Limit height to prevent overflow */
     max-height: 80%;
     /* Add scrolling if content exceeds height */
@@ -315,34 +330,60 @@
     top: 5px;
     right: 5px;
     cursor: pointer;
+    background: none;
+    border: 0;
   }
 
   .popup-img-h3-p-p {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
   }
 
+  /* Figma: photo 120 x 140, starting 3px left of the content */
   #popup-image {
-    max-width: 50%;
-    /* Maintain aspect ratio */
-    height: auto;
+    flex-shrink: 0;
+    width: 120px;
+    height: 140px;
+    margin-left: -3px;
+    object-fit: cover;
   }
 
   .popup-text-content {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    padding-left: 5px;
+    text-align: left;
+    padding-left: 8px;
+  }
+
+  #popup-name {
+    font-size: 16px;
+    line-height: 19px;
+    font-weight: lighter;
+    margin: 13px 0 22px;
   }
 
   #popup-price {
-    padding-top: 8px;
-    padding-bottom: 12px;
+    padding: 0 0 13px;
+    font-size: 16px;
+    line-height: 19px;
+    font-weight: normal;
+  }
+
+  /* Figma: 4 lines of 13px. Longer text is cut with "..." */
+  #popup-description {
+    font-size: 12px;
+    line-height: 13px;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
 
   .popup-text-content p {
     line-height: 1;
+    font-weight: lighter;
   }
 
 
@@ -350,15 +391,18 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    margin-top: 5px;
+    margin-top: 10px;
   }
 
   .color-buttons {
     display: flex;
+    width: 100%;
+    margin-top: 6px;
   }
 
   .color-button {
-    padding: 10px 20px;
+    height: 40px;
+    padding: 0 20px;
     /* Button padding */
     border: 1px solid black;
     /* Button border */
@@ -370,6 +414,9 @@
     /* Smooth transition */
     color: black;
     /* Default text color */
+    flex: 1;
+    text-align: left;
+    font-size: 16px;
   }
 
   /* Selected state styles */
@@ -385,28 +432,41 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    margin-top: 5px;
-    margin-bottom: 10px;
+    margin-top: 12px;
+  }
+
+  .size-selector label,
+  .color-selector label {
+    font-size: 16px;
   }
 
   .size-selector select {
     width: 100%;
-    padding: 5px;
+    height: 40px;
+    padding: 0 10px;
+    margin-top: 6px;
   }
+
 
   .add-to-cart-btn {
     color: white;
     background-color: yellow;
-    margin-top: 24px;
-    font-size: medium;
-    padding: 10px;
+    /* Figma: button is 271 x 45 and sits 51px under the size dropdown */
+    margin-top: 51px;
+    height: 45px;
+    font-size: 16px;
+    padding: 0 28px;
     border: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     background: linear-gradient(to left, black 50%, yellow 50%);
     background-size: 200% 100%;
     background-position: right bottom;
     transition: 0.5s ease-in-out
     , color 0.5s ease-in-out;
-
+    width: 100%;
   }
 
   .add-to-cart-btn:hover {
@@ -420,6 +480,37 @@
   }
 
 
+  /*
+   The label is a <span>, and the global "* { color: black }" rule above would turn it black.
+   Inherit the button colour so it is white at rest and black on hover.
+*/
+  .add-to-cart-btn span {
+    color: inherit;
+  }
+
+  /* Sold out or still adding: no hover animation */
+  .add-to-cart-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .add-to-cart-btn:disabled:hover {
+    background-position: right bottom;
+    color: white;
+  }
+
+  /* Message under the button ("Added to cart", errors) */
+  .popup-status {
+    margin-top: 12px;
+    font-size: 14px;
+    min-height: 1em;
+  }
+
+  .popup-status a {
+    text-decoration: underline;
+  }
+
+
   .add-to-cart-btn:hover svg path {
     fill: black;
 
@@ -428,18 +519,31 @@
 
   /* Responsive grid: 2 columns for screens smaller than 768px */
   @media (max-width: 768px) {
+    /* Figma mobile: content 342px wide, tiles 169 x 186, 4px gap */
+    .image-grid-section {
+      padding: 40px 16px 20px;
+    }
     .image-grid {
       grid-template-columns: repeat(2, 1fr);
       /* 2 columns for smaller screens */
+      gap: 4px;
     }
     .image-grid-section-heading {
+      margin-bottom: 20px;
       text-align: center;
+      font-size: 24px;
     }
     .grid-item {
-      /* For positioning the icon on the image */
-      padding: 2px;
-      margin: 2px;
-
+      aspect-ratio: 169 / 186;
+    }
+    /* Same icon spot on every photo; 15.7px circle, so the SVG box is 21px */
+    .grid-item:nth-child(n) .quick-view-icon {
+      left: calc(59.9% - 3px);
+      top: calc(9.7% - 1px);
+    }
+    .quick-view-icon svg {
+      width: 21px;
+      height: 21px;
     }
   }
 
@@ -457,92 +561,273 @@
 
   /*
 
-   Responsive grid: 1 column for screens smaller than 480px 
-   @media (max-width: 480px) { 
-   .image-grid { 
-   grid-template-columns: 1fr; 
-   } 
-   } 
+   Responsive grid: 1 column for screens smaller than 480px
+   @media (max-width: 480px) {
+   .image-grid {
+   grid-template-columns: 1fr;
+   }
+   }
 */
 
 </style>
 
-
-{% assign product_names = "Orange Wide Leg,Tailored jacket,Accordian Pleated Dress,Green Trench Coat,Tennis Shirt Blue,Long Sleeve Tennis Top" | split: "," %}
-{% assign product_prices = "980.00,980.00,980.00,980.00,980.00,980.00" | split: "," %}
-{% assign product_descriptions = "This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief,
-                                        This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief.,
-                                        This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief.,
-                                        This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief.,
-                                        This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief.,
-                                        This one-piece swimsuit is crafted from jersey featuring an allover micro Monogram motif in relief." | split: "," %}
-
-
 <script>
-  
-  
-  
-  // Color selection logic
-  function selectColor(selectedColor) {
-    const redButton = document.getElementById('redButton');
-    const greyButton = document.getElementById('greyButton');
-    
-    // Remove selected class from both buttons
-    redButton.classList.remove('selected');
-    greyButton.classList.remove('selected');
-  
-    // Add selected class to the clicked button
-    if (selectedColor === 'red') {
-        redButton.classList.add('selected'); // Select red
-    } else if (selectedColor === 'grey') {
-        greyButton.classList.add('selected'); // Select Grey
+  /**
+   * Product popup + Add to Cart for the grid section.
+   * Vanilla JS, no globals. Data comes from the JSON blocks printed by the Liquid above.
+   */
+  (function () {
+    // Bonus rule: a variant with these option values also adds the bonus product
+    const BONUS_COLOR = 'black';
+    const BONUS_SIZES = ['m', 'medium'];
+
+    const grid = document.querySelector('[data-product-grid]');
+    const popup = document.getElementById('product-popup');
+    if (!grid || !popup) return;
+
+    const bonus = JSON.parse(document.getElementById('bonus-product-json').textContent);
+    const optionsBox = document.getElementById('popup-options');
+    const form = document.getElementById('add-to-cart-form');
+    const variantInput = document.getElementById('variant-id');
+    const addButton = form.querySelector('.add-to-cart-btn');
+    const addLabel = document.getElementById('add-to-cart-label');
+    const status = popup.querySelector('.popup-status');
+    const priceEl = document.getElementById('popup-price');
+
+    // Product shown in the popup and the value chosen for each of its options
+    let product = null;
+    let selected = [];
+
+    /* ---------- Helpers ---------- */
+
+    const isColorOption = (name) => /colou?r/i.test(name);
+
+    // Writes a message under the button. "link" adds a "View cart" link after the text
+    function setStatus(message, withCartLink) {
+      status.textContent = message;
+      if (!withCartLink) return;
+      const link = document.createElement('a');
+      link.href = grid.dataset.cartUrl;
+      link.textContent = 'View cart';
+      status.append(' ', link);
     }
-  }
-  // Color selection logic ended
-  
-  
-  // Convert Liquid arrays to JavaScript arrays
-  const productNames = {{ product_names | json }};
-  const productPrices = {{ product_prices | json }};
-  const productDescriptions = {{ product_descriptions | json }};
-  
-  const popup = document.getElementById('product-popup');
-  const closePopup = document.querySelector('.close-popup');
-  const popupImage = document.getElementById('popup-image');
-  const popupName = document.getElementById('popup-name');
-  const popupPrice = document.getElementById('popup-price');
-  const popupDescription = document.getElementById('popup-description');
-  
-  document.querySelectorAll('.quick-view-icon').forEach((icon, index) => {
-    icon.addEventListener('click', function(event) {
-      event.stopPropagation();
-      const image = this.closest('.grid-item').querySelector('img').src;
-  
-    // Hardcoding variant IDs for each product
-    const variantIds = [1234567890, 2345678901, 3456789012, 4567890123, 5678901234, 6789012345]; 
-  
-     // Dynamically set the variant ID from the hardcoded array
-     const variantId = variantIds[index]; // Assign variant ID based on the product clicked
-      document.getElementById('variant-id').value = variantId; // Set the hidden field value for the form
-  
-  
-      popupImage.src = image;
-      popupName.textContent = productNames[index];  // Set product name
-      popupPrice.textContent = `€${parseFloat(productPrices[index]).toFixed(2)}`;  // Set product price
-      popupDescription.textContent = productDescriptions[index];  // Set product description
+
+    // The variant that matches every chosen option, or undefined while something is still unchosen
+    function findVariant() {
+      if (selected.some((value) => !value)) return undefined;
+      return product.variants.find((variant) => variant.options.every((value, i) => value === selected[i]));
+    }
+
+    // Black + Medium (the size can be "M" or "Medium")
+    function triggersBonus(variant) {
+      const values = variant.options.map((value) => value.toLowerCase());
+      return values.includes(BONUS_COLOR) && BONUS_SIZES.some((size) => values.includes(size));
+    }
+
+    // Updates price, variant id and the button after every choice
+    function refresh() {
+      const variant = findVariant();
+      variantInput.value = variant ? variant.id : '';
+      priceEl.textContent = variant ? variant.price : product.price;
+      addButton.disabled = Boolean(variant && !variant.available);
+      addLabel.textContent = addButton.disabled ? 'SOLD OUT' : 'ADD TO CART';
+      setStatus('');
+    }
+
+    /* ---------- Rendering the options ---------- */
+
+    // Colour option: one button per value, with a coloured edge like in the design
+    function buildColorOption(option, index) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'color-selector';
+
+      const label = document.createElement('label');
+      label.className = 'color-label';
+      label.textContent = option.name;
+
+      const buttons = document.createElement('div');
+      buttons.className = 'color-buttons';
+
+      option.values.forEach((value) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'color-button';
+        button.textContent = value;
+        button.style.borderLeft = `10px solid ${value.toLowerCase()}`;
+        button.addEventListener('click', () => {
+          buttons.querySelectorAll('.color-button').forEach((other) => other.classList.remove('selected'));
+          button.classList.add('selected');
+          selected[index] = value;
+          refresh();
+        });
+        buttons.append(button);
+      });
+
+      wrapper.append(label, buttons);
+      return wrapper;
+    }
+
+    // Any other option (size...): a dropdown with a "Choose your ..." placeholder
+    function buildSelectOption(option, index) {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'size-selector';
+
+      const select = document.createElement('select');
+      select.id = `popup-option-${index}`;
+
+      const label = document.createElement('label');
+      label.htmlFor = select.id;
+      label.textContent = option.name;
+
+      const placeholder = new Option(`Choose your ${option.name.toLowerCase()}`, '', true, true);
+      placeholder.disabled = true;
+      select.append(placeholder);
+      option.values.forEach((value) => select.append(new Option(value, value)));
+
+      select.addEventListener('change', () => {
+        selected[index] = select.value;
+        refresh();
+      });
+
+      wrapper.append(label, select);
+      return wrapper;
+    }
+
+    function openPopup(data) {
+      product = data;
+      selected = product.options.map(() => '');
+
+      document.getElementById('popup-name').textContent = product.title;
+      document.getElementById('popup-description').textContent = product.description;
+      const image = document.getElementById('popup-image');
+      image.src = product.image;
+      image.alt = product.title;
+
+      optionsBox.replaceChildren(
+        ...product.options.map((option, index) =>
+          isColorOption(option.name) ? buildColorOption(option, index) : buildSelectOption(option, index)
+        )
+      );
+
+      refresh();
       popup.style.display = 'flex';
-    });
-  });
-  
-  // Close popup on clicking the close icon (×)
-  closePopup.addEventListener('click', function() {
-    popup.style.display = 'none';
-  });
-  
-  // Close popup when clicking outside content
-  window.addEventListener('click', function(event) {
-    if (event.target === popup) {
-      popup.style.display = 'none';
     }
-  });
+
+    const closePopup = () => {
+      popup.style.display = 'none';
+    };
+
+    /* ---------- Add to cart ---------- */
+
+    async function addToCart(variant) {
+      // One request for everything, so the cart never ends up with only half of the order
+      const items = [{ id: variant.id, quantity: 1 }];
+      const addBonus = triggersBonus(variant) && bonus.variantId && bonus.variantId !== variant.id;
+      if (addBonus) items.push({ id: bonus.variantId, quantity: 1 });
+
+      addButton.disabled = true;
+      try {
+        const response = await fetch(grid.dataset.cartAddUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ items }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.description || 'Could not add to cart.');
+
+        setStatus(addBonus ? `Added to cart, together with the ${bonus.title}.` : 'Added to cart.', true);
+      } catch (error) {
+        setStatus(error.message);
+      } finally {
+        addButton.disabled = false;
+      }
+    }
+
+    /* ---------- Events ---------- */
+
+    // One listener for all "+" icons
+    grid.addEventListener('click', (event) => {
+      const icon = event.target.closest('.quick-view-icon');
+      if (!icon) return;
+      const json = icon.closest('.grid-item').querySelector('[data-product-json]');
+      openPopup(JSON.parse(json.textContent));
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const variant = findVariant();
+      if (!variant) {
+        setStatus('Please choose all options first.');
+        return;
+      }
+      addToCart(variant);
+    });
+
+    popup.querySelector('.close-popup').addEventListener('click', closePopup);
+
+    // Click on the dark area outside the popup
+    popup.addEventListener('click', (event) => {
+      if (event.target === popup) closePopup();
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closePopup();
+    });
+  })();
 </script>
+
+{% schema %}
+  {
+    "name": "Grid",
+    "settings": [
+      {
+        "type": "text",
+        "id": "heading",
+        "label": "Heading",
+        "default": "Tisso vision in the wild"
+      }, {
+        "type": "product",
+        "id": "bonus_product",
+        "label": "Bonus product (Soft Winter Jacket)",
+        "info": "Added with any Black + Medium product. When empty, the product with the handle dark-winter-jacket is used."
+      }
+    ],
+    "max_blocks": 6,
+    "blocks": [
+      {
+        "type": "product",
+        "name": "Product",
+        "settings": [
+          {
+            "type": "product",
+            "id": "product",
+            "label": "Product"
+          }
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "name": "Grid",
+        "blocks": [
+          {
+            "type": "product"
+          },
+          {
+            "type": "product"
+          },
+          {
+            "type": "product"
+          },
+          {
+            "type": "product"
+          }, {
+            "type": "product"
+          }, {
+            "type": "product"
+          }
+        ]
+      }
+    ]
+  }
+{% endschema %}

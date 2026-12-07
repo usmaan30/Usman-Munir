@@ -17,78 +17,83 @@
   {% comment %} Part 1: nav bar over the background image {% endcomment %}
   <div class="banner__top">
     <div class="banner__nav">
-      {% comment %} Mobile only. SVGs are inline to save requests to the assets folder. {% endcomment %}
-      <button
-        class="banner__menu-button"
-        type="button"
-        aria-label="Toggle menu"
-        aria-expanded="false">
-        <svg
-          class="banner__icon-menu"
-          width="20"
-          height="16"
-          viewBox="0 0 20 12"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true">
-          <path
-            d="M1 6H19"
-            stroke="black"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-          <path
-            d="M1 1H19"
-            stroke="black"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-          <path
-            d="M1 11H19"
-            stroke="black"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-        </svg>
-        <svg
-          class="banner__icon-close"
-          width="20"
-          height="16"
-          viewBox="0 0 15 15"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true">
-          <path
-            d="M1 13.9994L13.7279 1.2715"
-            stroke="black"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-          <path
-            d="M1 1L13.7279 13.7279"
-            stroke="black"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round" />
-        </svg>
-      </button>
+      {% comment %} Bar: menu button + logo. On mobile it is the 65px header {% endcomment %}
+      <div class="banner__bar">
+        {% comment %} Mobile only. SVGs are inline to save requests to the assets folder. {% endcomment %}
+        <button
+          class="banner__menu-button"
+          type="button"
+          aria-label="Toggle menu"
+          aria-expanded="false">
+          <svg
+            class="banner__icon-menu"
+            width="20"
+            height="16"
+            viewBox="0 0 20 12"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path
+              d="M1 6H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 1H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 11H19"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          <svg
+            class="banner__icon-close"
+            width="20"
+            height="16"
+            viewBox="0 0 15 15"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true">
+            <path
+              d="M1 13.9994L13.7279 1.2715"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+            <path
+              d="M1 1L13.7279 13.7279"
+              stroke="black"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+        </button>
 
-      <a href="{{ routes.root_url }}" class="banner__logo">
-        <img
-          src="{{ 'tisso-vision-logo.svg' | asset_url }}"
-          alt="{{ section.settings.logo_alt }}"
-          width="151"
-          height="19">
-      </a>
+        <a href="{{ routes.root_url }}" class="banner__logo">
+          <img
+            src="{{ 'tisso-vision-logo.svg' | asset_url }}"
+            alt="{{ section.settings.logo_alt }}"
+            width="151"
+            height="19">
+        </a>
+      </div>
 
-      <p class="banner__tagline">{{ section.settings.tagline }}</p>
-      {% comment %} Shorter tagline for mobile {% endcomment %}
-      <p class="banner__tagline-mobile">{{ section.settings.tagline_mobile }}</p>
+      {% comment %} Menu: tagline + button. On mobile this is the panel that opens under the bar {% endcomment %}
+      <div class="banner__menu">
+        <p class="banner__tagline">{{ section.settings.tagline }}</p>
+        <p class="banner__tagline-mobile">{{ section.settings.tagline_mobile }}</p>
 
-      <button class="banner__nav-button" type="button">
-        {{ section.settings.nav_button_label }}
-        {{ arrow_icon }}
-      </button>
+        <button class="banner__nav-button" type="button">
+          {{ section.settings.nav_button_label }}
+          {{ arrow_icon }}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -116,7 +121,6 @@
 </section>
 
 <style>
-  /* Scoped to this section so it does not affect the rest of the theme */
   .banner,
   .banner * {
     padding: 0;
@@ -159,16 +163,20 @@
 
   .banner__logo {
     display: block;
-    width: 151.44px;
-    /* logo width from Figma */
+    width: 151px;
     height: 19px;
-    /* logo height from Figma */
   }
 
   .banner__logo img {
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  /* On desktop the wrappers are invisible: logo, tagline and button stay in one row */
+  .banner__bar,
+  .banner__menu {
+    display: contents;
   }
 
   .banner__tagline,
@@ -249,7 +257,6 @@
 
   .banner__nav-button {
     color: black;
-    /* buttons do not inherit colour by default */
     background-image: linear-gradient(to left, yellow 50%, black 50%);
   }
 
@@ -257,7 +264,6 @@
     color: white;
   }
 
-  /* Black button that slides to yellow on hover */
   .banner__button {
     margin: 10px 0;
     color: white;
@@ -341,35 +347,67 @@
       margin-bottom: 0;
     }
 
-    /* No background image on mobile */
     .banner__top {
       height: auto;
       background-image: none;
     }
 
+    /* The nav stacks two parts: the 65px bar and, when open, the menu panel */
     .banner__nav {
-      flex-direction: column;
+      display: block;
+      height: auto;
+      padding: 0;
+      background: none;
+    }
+
+    /* Bar: hamburger / X on the left, logo in the middle */
+    .banner__bar {
+      position: relative;
+      /* Above the panel, so its shadow is visible */
+      z-index: 1;
+      display: flex;
+      align-items: center;
       justify-content: center;
-      padding: 10px;
+      height: 65px;
+      background: #f7f7f7;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
     }
 
     .banner__menu-button {
       display: block;
-      left: 10px;
+      top: 50%;
+      left: 16px;
+      transform: translateY(-50%);
     }
 
-    /* Hidden until the menu is opened */
-    .banner__tagline,
-    .banner__nav-button {
+    /* Panel: hidden until the menu is opened */
+    .banner__menu {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 25px 65px;
+      background: #f2f2f2;
+    }
+
+    .banner.is-open .banner__menu {
+      display: flex;
+    }
+
+    /* The long desktop tagline is replaced by the mobile one */
+    .banner__tagline {
       display: none;
     }
 
-    .banner.is-open .banner__tagline-mobile {
+    .banner__tagline-mobile {
       display: block;
+      margin: 0;
     }
 
-    .banner.is-open .banner__nav-button {
-      display: inline-flex;
+    .banner__menu .banner__nav-button {
+      width: 244px;
+      height: 44px;
+      padding: 0;
     }
 
     .banner.is-open .banner__icon-menu {
@@ -378,6 +416,8 @@
 
     .banner.is-open .banner__icon-close {
       display: block;
+      width: 13px;
+      height: 13px;
     }
 
     /* Text moves up into the space left by the removed background image */
@@ -520,7 +560,7 @@
         "type": "text",
         "id": "footnote",
         "label": "Footnote",
-        "default": "SUSTAINABLE ETHICALLY MADE CLOTHES IN SIZES XXS TO 6XL"
+        "default": "SUSTAINABLE, ETHICALLY MADE CLOTHES IN SIZES XXS TO 6XL"
       }, {
         "type": "text",
         "id": "footnote_mobile",
